@@ -14,6 +14,8 @@ Open `index.html` in any modern browser. No server or install needed.
 - البيانات محفوظة في متصفحك أنت بس (بيانات تجربة وهمية). / Data lives only in your own browser (fake demo data).
 - ادخل من «تسجيل الدخول» بأي حساب تجريبي: مشتري، تاجر، إدارة، خبير. / Use "Log in" to pick any demo account: buyer, seller, admin, expert.
 - عربي وإنجليزي من الزرار اللي في الهيدر. / Arabic and English via the header switch.
+- «جرّب الموقع في دقيقتين»: جولة تعريفية كمشتري وتاجر وإدارة. / "Try the site in two minutes": a guided tour as buyer, seller and admin.
+- يتثبّت كتطبيق على الموبايل ويفتح من غير نت بعد أول زيارة. / Installable as a phone app; opens offline after the first visit.
 
 ## تنظيم الكود · Code layout
 

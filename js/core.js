@@ -2,7 +2,7 @@
    ANTIKAT MARKET — Core layer (data store, business rules, services)
    ملاحظة: كل قواعد العمل هنا فقط. الواجهات لا تحتوي على أي منطق تجاري.
    ===================================================================== */
-const APP_VERSION = 'نسخة 17';
+const APP_VERSION = 'نسخة 18';
 const SCHEMA = 1;
 const DB_KEY = 'antika_market_db_v1';
 const SESSION_KEY = 'antika_market_session_v1';

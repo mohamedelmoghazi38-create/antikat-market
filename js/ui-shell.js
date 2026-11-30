@@ -121,7 +121,7 @@ function renderHeader(){
     <div><a class="fb-brand" href="#/">${LOGO}${wordmark('wmf')}</a><p style="margin:8px 0 0;max-width:30em">${T('سوق التحف والأنتيكات والمقتنيات النادرة في مصر: متاجر موثقة، ومزادات بمؤقت موحد، ومراجعة قانونية للقطع.')}</p></div>
     <div><h4>${T('تسوّق')}</h4><a href="#/search">${T('كل القطع')}</a><a href="#/auctions">${T('المزادات')}</a><a href="#/calendar">${T('تقويم المزادات')}</a><a href="#/prices">${T('أرشيف أسعار البيع')}</a><a href="#/events">${T('مزادات الكتالوج')}</a><a href="#/wanted">${T('مطلوب')}</a></div>
     <div><h4>${T('بيع')}</h4><a href="#/sell">${T('افتح متجرك')}</a><a href="#/consign">${T('بيع بالأمانة')}</a><a href="#/help">${T('المساعد الذكي')}</a></div>
-    <div><h4>${T('الثقة')}</h4><a href="#/journal">${T('مجلة أنتيكات')}</a><a href="#/support">${T('مركز المساعدة')}</a><a href="#/verify/-">${T('تحقق من جواز قطعة')}</a><a href="#/legal">${T('الشروط والسياسات')}</a></div></div>
+    <div><h4>${T('الثقة')}</h4><a href="#/journal">${T('مجلة أنتيكات')}</a><a href="#/support">${T('مركز المساعدة')}</a><a href="#/verify/-">${T('تحقق من جواز قطعة')}</a><a href="#/legal">${T('الشروط والسياسات')}</a><a href="javascript:void 0" data-act="tourStart">${T('جرّب الموقع في دقيقتين')}</a>${PWA.canOffer() ? `<a href="javascript:void 0" data-act="installApp">${T('ثبّت التطبيق')}</a>` : ''}</div></div>
     <div class="legal"><span>${T('المنصة وسيط تجاري وليست جهة اعتماد للأصالة أو الملكية القانونية. يُحظر تداول القطع الأثرية المحمية وفق القانون 117 لسنة 1983.')}</span><span>ANTIKAT MARKET • ${T(APP_VERSION)}</span></div></div></div>`;
 }
 ACT.lang = () => { if (!EN_ENABLED) return; LANG = PREFS.lang = LANG === 'ar' ? 'en' : 'ar'; savePrefs(); applyTheme(); render(); };
@@ -133,8 +133,8 @@ ACT.menu = el => {
     <a href="#/account">${T('حسابي')}</a><a href="#/orders">${T('طلباتي')}</a><a href="#/favorites">${T('المفضلة')}</a><a href="#/compare">${T('المقارنة')}</a><a href="#/alerts">${T('تنبيهاتي')}</a><a href="#/offers">${T('عروض الأسعار')}</a><a href="#/messages">${T('الرسائل')}</a><a href="#/viewings">${T('مواعيد المعاينة')}</a><a href="#/wanted">${T('مطلوب وعمليات البحث المحفوظة')}</a><a href="#/watchlist">${T('قائمة مراقبة المزادات')}</a><a href="#/collection">${T('مجموعتي')}</a><a href="#/support">${T('مركز المساعدة')}</a><a href="#/following">${T('متابعاتي')}</a><a href="#/experts/mine">${T('طلبات رأي الخبراء')}</a>${can('expert.reports') ? `<hr><a href="#/expert">${ic('shield', 15)} ${T('بوابة الخبير')}</a>` : ''}<a href="#/notifications">${T('الإشعارات')}</a>
     ${isSeller(u) ? `<hr><a href="#/seller">${ic('store', 15)} ${T('بوابة التاجر')}</a>` : `<hr><a href="#/sell">${T('افتح متجرك')}</a>`}
     ${isAdmin(u) ? `<a href="#/admin">${ic('shield', 15)} ${T('لوحة الإدارة')}</a>` : ''}
-    <hr><a href="#/login">${T('تبديل الحساب التجريبي')}</a><button data-act="logout">${T('تسجيل الخروج')}</button>`
-    : `<a href="#/login">${T('تسجيل الدخول / حساب جديد')}</a><a href="#/sell">${T('افتح متجرك')}</a>`;
+    <hr><button data-act="tourStart">${T('جرّب الموقع في دقيقتين')}</button>${PWA.canOffer() ? `<button data-act="installApp">${T('ثبّت التطبيق')}</button>` : ''}<button data-act="demoReset">${T('رجّع بيانات التجربة')}</button><a href="#/login">${T('تبديل الحساب التجريبي')}</a><button data-act="logout">${T('تسجيل الخروج')}</button>`
+    : `<a href="#/login">${T('تسجيل الدخول / حساب جديد')}</a><a href="#/sell">${T('افتح متجرك')}</a><hr><button data-act="tourStart">${T('جرّب الموقع في دقيقتين')}</button>${PWA.canOffer() ? `<button data-act="installApp">${T('ثبّت التطبيق')}</button>` : ''}`;
   el.parentElement.appendChild(m);
 };
 ACT.logout = () => { Auth.logout(); document.querySelectorAll('.menu').forEach(m => m.remove()); location.hash = '#/'; render(); toast(T('تم تسجيل الخروج')); };

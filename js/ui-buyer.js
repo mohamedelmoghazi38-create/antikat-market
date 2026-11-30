@@ -19,6 +19,7 @@ route('/', () => {
       <h1>${T('كل قطعة لها حكاية')}</h1>
       <p class="lede">${T('محلات التحف والتجار والمجمّعون في سوق واحد: شراء بسعر ثابت، ومزادات بمؤقت موحد، وتجار موثقون، ومراجعة قانونية لكل قطعة حساسة.')}</p>
       <form class="hero-search" data-form="search" role="search"><input name="q" placeholder="${T('ابحث بالعامية: ساعة حيطة قديمة تحت 25 ألف')}" aria-label="${T('بحث')}"><button>${T('بحث')}</button></form>
+      <button class="btn gold tour-cta" data-act="tourStart">▶ ${T('جرّب الموقع في دقيقتين')}</button>
       <div class="hero-stats"><div><b>${fmtNum(db.stores.filter(s => s.kyc === 'verified' && s.status === 'active').length)}</b><span>${T('متجر موثق')}</span></div><div><b>${fmtNum(db.products.filter(isPublic).length)}</b><span>${T('قطعة معروضة')}</span></div><div><b>${fmtNum(live.length)}</b><span>${T('مزاد جارٍ الآن')}</span></div><div><b>${fmtNum(new Set(db.stores.map(s => s.gov)).size)}</b><span>${T('محافظات')}</span></div></div>
       <div class="hero-links"><a href="#/auctions">${T('المزادات الجارية')} (${fmtNum(live.length)})</a><a href="#/events">${T('مزادات الكتالوج')}</a><a href="#/consign">${T('بيع بالأمانة')}</a><a href="#/sell">${T('افتح متجرك')}</a></div>
     </div>
