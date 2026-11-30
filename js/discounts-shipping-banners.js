@@ -63,7 +63,7 @@ function couponFor(store, code, subtotal, items){
   const dc = (db.discounts || []).find(x => x.kind === 'coupon' && x.storeId === store.id && x.code.toUpperCase() === code);
   if (!dc) return { ok:false, msg:'' };
   if (!activeDiscount(dc)) return { ok:false, code, msg:'الكوبون منتهي أو غير مفعل' };
-  const eligible = sum(items.filter(i => !i.offerId && discountApplies(dc, i.p)), i => i.price * i.qty);
+  const eligible = sum(items.filter(i => !i.offerId && !i.agreementId && discountApplies(dc, i.p)), i => i.price * i.qty);
   if (!eligible) return { ok:false, code, msg:'الكوبون لا ينطبق على قطع السلة' };
   if (dc.minOrder && subtotal < dc.minOrder) return { ok:false, code, msg:'الحد الأدنى للطلب ' + dc.minOrder };
   const amount = Math.min(eligible, dc.type === 'percent' ? Math.round(eligible * dc.value / 100) : dc.value);

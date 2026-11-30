@@ -249,7 +249,7 @@ const EN2 = {
  "ملخص تنفيذي":"Executive summary","حسب التصنيف":"By category","حسب المحافظة":"By governorate","الامتثال والمراجعة القانونية":"Compliance & legal review","خدمة العملاء":"Customer service","التسويات المالية":"Financial payouts",
  "رسوم تأمين الشحنات":"Shipment insurance fees","تأمين شحنات":"Shipment insurance","رسوم رأي خبير":"Expert opinion fees","تسوية مالك أمانة":"Consignment owner payout",
  "صافي الطلب = تمن القطع بعد الخصم − عمولة المنصة + رسوم الشحن والتغليف (لأنك انت اللي بتشحن). رسوم تأمين الشحنة للمنصة لأنها هي اللي بتأمّن الشحنة.":"Order net = item price after discount − platform commission + shipping and packaging fees (because you ship it). Shipment insurance fees go to the platform, which insures the shipment.",
- "أمان":"Aman","نسخة 16":"Version 16","نسخة 17":"Version 17","نسخة 18":"Version 18","فريق تحرير أنتيكات":"Antikat editorial team",
+ "أمان":"Aman","نسخة 16":"Version 16","نسخة 17":"Version 17","نسخة 18":"Version 18","نسخة 19":"Version 19","فريق تحرير أنتيكات":"Antikat editorial team",
  "مستند ملكية.pdf":"Ownership document.pdf","بطاقة الرقم القومي.pdf":"National ID.pdf","السجل التجاري.pdf":"Commercial register.pdf","البطاقة الضريبية.pdf":"Tax card.pdf","إقرار ملكية موقّع.pdf":"Signed ownership declaration.pdf",
  "كوبون عملاء الزمالك":"Zamalek customers coupon","خصم الشتاء على البورسلين":"Winter porcelain sale",
  "القطعة متاحة ويمكنك الشراء الآن.":"The piece is available and you can buy it now.","السعر نهائي، والقطعة تستحقه.":"The price is final, and the piece is worth it.","يسعدنا معاينتك للقطعة في المحل — احجز موعدًا من هنا.":"We'd be glad to have you view it in store — book a time here.","نرسل لك صورًا إضافية للتفاصيل حالًا.":"We'll send you more detail photos right away.","الشحن مؤمّن ومغلف لحماية القطعة.":"Shipping is insured and packed to protect the piece.","شكرًا لاهتمامك، تحت أمرك في أي سؤال.":"Thanks for your interest — happy to answer any question.",
@@ -426,6 +426,8 @@ const AR_RX = /[؀-ۿ]/;
 Object.assign(EN, EN2, ENV);
 const escRx = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const ENT_RX = ENT.map(([a, e]) => ({ re:new RegExp('^' + a.split('{}').map(escRx).join('([\\s\\S]*?)') + '$'), e, lit:a.replace(/\{\}/g, '').length })).sort((x, y) => y.lit - x.lit);
+/** Add more Arabic→English templates after load (feature modules). */
+function addENT(list){ list.forEach(([a, e]) => ENT_RX.push({ re:new RegExp('^' + a.split('{}').map(escRx).join('([\\s\\S]*?)') + '$'), e, lit:a.replace(/\{\}/g, '').length })); ENT_RX.sort((x, y) => y.lit - x.lit); }
 function nameEN(s){ if (!db) return ''; const p = db.products.find(x => x.title_ar === s && x.title_en); if (p) return p.title_en; const st = db.stores.find(x => x.name_ar === s && x.name_en); if (st) return st.name_en; const c = db.categories.find(x => x.name_ar === s && x.name_en); if (c) return c.name_en; return ''; }
 /** Translate any Arabic UI string to English (no-op in Arabic). Unknown text is returned unchanged. */
 function enText(s, depth = 0){

@@ -76,8 +76,8 @@ migrate = function(d){ let ch = _migrateV5a(d);
   d.threads.forEach(t => t.messages.forEach(m => { if (m.kind === 'image'){ if (!m.id){ m.id = uid('mg'); ch = true; } if (!m.review || m.review === true || m.review === false){ m.review = 'approved'; m.reviewedAt = m.t; ch = true; } } }));
   return ch; };
 /* who may see an image message */
-function imgVisible(m, u, t){ if (m.kind !== 'image' || !m.review || m.review === 'approved') return true; if (!u) return false; if (m.by === u.id) return true; return can('disputes.manage', u); }
-function visibleMsgs(t, u){ return t.messages.filter(m => !(m.kind === 'image' && m.review === 'rejected' && u && m.by !== u.id && !can('disputes.manage', u))); }
+function imgVisible(m, u, t){ if ((m.kind !== 'image' && m.kind !== 'voice') || !m.review || m.review === 'approved') return true; if (!u) return false; if (m.by === u.id) return true; return can('disputes.manage', u); }
+function visibleMsgs(t, u){ return t.messages.filter(m => !((m.kind === 'image' || m.kind === 'voice') && m.review === 'rejected' && u && m.by !== u.id && !can('disputes.manage', u))); }
 Chat.unread = function(){ const u = me(); if (!u) return 0; return db.threads.filter(t => { const side = t.buyerId === u.id ? 'buyer' : (u.storeId === t.storeId ? 'seller' : null); if (!side) return false; const r = side === 'buyer' ? t.readBuyer : t.readSeller; return t.messages.some(m => m.by !== u.id && m.t > (r || 0) && imgVisible(m, u, t) && m.review !== 'rejected'); }).length; };
 function unreadIn(t, u){ const r = t.buyerId === u.id ? t.readBuyer : t.readSeller; return t.messages.filter(m => m.by !== u.id && m.t > (r || 0) && imgVisible(m, u, t) && m.review !== 'rejected').length; }
 
@@ -100,12 +100,12 @@ Chat.sendImage = function(id, dataUrl, caption){
     else deliverNotify(d, t, u.id);
     return { masked, pending:needReview }; });
 };
-function deliverNotify(d, t, byId){ const title = productTitle(d, { productId:t.productId });
-  if (t.buyerId === byId) notifyStore(d, t.storeId, 'صورة جديدة من مشترٍ بخصوص «' + title + '»', '#/messages/' + t.id);
-  else notify(d, t.buyerId, 'صورة من التاجر بخصوص «' + title + '»', '#/messages/' + t.id); }
+function deliverNotify(d, t, byId, kind){ const title = productTitle(d, { productId:t.productId }); const voice = kind === 'voice';
+  if (t.buyerId === byId) notifyStore(d, t.storeId, (voice ? 'رسالة صوتية جديدة من مشترٍ بخصوص «' : 'صورة جديدة من مشترٍ بخصوص «') + title + '»', '#/messages/' + t.id);
+  else notify(d, t.buyerId, (voice ? 'رسالة صوتية من التاجر بخصوص «' : 'صورة من التاجر بخصوص «') + title + '»', '#/messages/' + t.id); }
 
 const ChatImages = {
-  all(){ const out = []; db.threads.forEach(t => t.messages.forEach(m => { if (m.kind === 'image' && m.review && m.id) out.push({ t, m }); })); return out; },
+  all(){ const out = []; db.threads.forEach(t => t.messages.forEach(m => { if ((m.kind === 'image' || m.kind === 'voice') && m.review && m.id) out.push({ t, m }); })); return out; },
   queue(status = 'pending'){ const l = this.all().filter(x => x.m.review === status);
     return status === 'pending' ? l.sort((a, b) => (a.m.priority === 'high' ? 0 : 1) - (b.m.priority === 'high' ? 0 : 1) || a.m.sentAt - b.m.sentAt) : l.sort((a, b) => (b.m.reviewedAt || 0) - (a.m.reviewedAt || 0)); },
   pendingCount(){ return this.all().filter(x => x.m.review === 'pending').length; },
@@ -117,7 +117,7 @@ const ChatImages = {
     return tx(d => { let t = null, m = null; d.threads.some(th => { const x = th.messages.find(y => y.id === msgId); if (x){ t = th; m = x; return true; } return false; });
       if (!m) fail('الصورة غير موجودة.'); if (m.review !== 'pending') fail('تمت مراجعة هذه الصورة بالفعل.');
       const rid = (me() || {}).id; m.reviewedBy = rid; m.reviewedAt = now();
-      if (ok){ m.review = 'approved'; m.t = now(); deliverNotify(d, t, m.by); audit(d, 'chat_image_approve', 'thread', t.id, m.id); }
+      if (ok){ m.review = 'approved'; m.t = now(); deliverNotify(d, t, m.by, m.kind); audit(d, 'chat_image_approve', 'thread', t.id, m.id); }
       else { m.review = 'rejected'; m.rejectReason = reason; m.rejectNote = (note || '').slice(0, 200); const oldImg = m.img; m.img = ''; setTimeout(() => IMG.del(oldImg), 0);
         notify(d, m.by, 'لم تُرسل صورتك في محادثة «' + productTitle(d, { productId:t.productId }) + '»: ' + IMG_REJECT_REASONS[reason] + (m.rejectNote ? ' — ' + m.rejectNote : ''), '#/messages/' + t.id);
         if (reason === 'contact'){ const x = d.users.find(y => y.id === m.by); x.leakAttempts = (x.leakAttempts || 0) + 1; if (x.leakAttempts >= d.settings.leakAttemptsToReport) addReport(d, 'user', x.id, 'محاولات متكررة لمشاركة بيانات تواصل خارج المنصة (' + x.leakAttempts + ')'); }

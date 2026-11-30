@@ -7,7 +7,7 @@ ICON.close = '<path d="M6 6l12 12M18 6 6 18"/>';
 ICON.cal = '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>';
 ICON.expand = '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>';
 
-function lastPreview(m, t){ if (!m) return ''; const u = me(); if (m.kind === 'image'){ if (m.review === 'pending') return '🛡️ ' + T(u && m.by === u.id ? 'صورتك قيد المراجعة' : 'صورة قيد المراجعة'); if (m.review === 'rejected') return '⛔ ' + T('صورة مرفوضة'); return '📷 ' + T('صورة') + (m.text ? ' — ' + m.text : ''); } if (m.kind === 'offer') return '💰 ' + T('عرض سعر'); if (m.kind === 'viewing') return '📅 ' + T('طلب معاينة'); return m.text; }
+function lastPreview(m, t){ if (!m) return ''; const u = me(); if (m.kind === 'voice') return '🎤 ' + T(m.review === 'pending' ? 'رسالة صوتية قيد المراجعة' : 'رسالة صوتية'); if (m.kind === 'pin') return '📍 ' + (m.text || ''); if (m.kind === 'agreement') return '📝 ' + T('اتفاق مكتوب'); if (m.kind === 'image'){ if (m.review === 'pending') return '🛡️ ' + T(u && m.by === u.id ? 'صورتك قيد المراجعة' : 'صورة قيد المراجعة'); if (m.review === 'rejected') return '⛔ ' + T('صورة مرفوضة'); return '📷 ' + T('صورة') + (m.text ? ' — ' + m.text : ''); } if (m.kind === 'offer') return '💰 ' + T('عرض سعر'); if (m.kind === 'viewing') return '📅 ' + T('طلب معاينة'); return m.text; }
 function threadList(active, mode){
   const u = me(); const list = Chat.myThreads();
   return list.map(t => { const p = db.products.find(x => x.id === t.productId) || {}; const other = t.buyerId === u.id ? L(getStore(t.storeId), 'name') : maskName((getUser(t.buyerId) || {}).name); const vis = visibleMsgs(t, u); const last = vis[vis.length - 1];
@@ -43,11 +43,13 @@ function msgHTML(t, m, u){
     if (m.review === 'rejected') body = `<div class="img-hold bad">⛔ ${T('لم تُرسل الصورة')}<div class="small">${esc(T(IMG_REJECT_REASONS[m.rejectReason] || ''))}${m.rejectNote ? ' — ' + esc(m.rejectNote) : ''}</div></div>`;
     else if (!imgVisible(m, u, t)) body = `<div class="img-hold">🛡️ ${T('صورة قيد المراجعة')}<div class="small">${T('تظهر هنا بعد مراجعة فريق المنصة لحماية الطرفين.')}</div></div>`;
     else body = `<button type="button" class="chat-img" data-act="chatImgView" data-src="${esc(m.img)}">${imgHTML(m.img, T('صورة'))}</button>${m.text ? `<div class="cap">${esc(m.text)}</div>` : ''}${m.review === 'pending' ? `<div class="img-flag">🛡️ ${T(m.by === u.id ? 'قيد المراجعة — لم تصل للطرف الآخر بعد' : 'قيد المراجعة')}</div>` : ''}`; }
+  else if (typeof TF_KINDS !== 'undefined' && TF_KINDS[m.kind]) body = TF_KINDS[m.kind](t, m, u);
   else if (m.kind === 'offer') body = offerCard(t, m, u);
   else if (m.kind === 'viewing') body = viewingCard(t, m, u);
   else body = esc(m.text);
-  const card = m.kind === 'offer' || m.kind === 'viewing';
-  return `<div class="m ${who}${card ? ' card-m' : ''}${m.kind === 'image' ? ' img-m' : ''}">${body}<div class="meta">${new Date(m.t).toLocaleTimeString(LANG === 'ar' ? 'ar-EG' : 'en-GB', { hour:'2-digit', minute:'2-digit' })}${m.masked ? ' • ' + T('تم إخفاء بيانات تواصل') : ''}${receiptHTML(t, m, u)}</div></div>`;
+  if (m.replyTo && typeof replyQuote === 'function') body = replyQuote(t, m.replyTo) + body;
+  const card = m.kind === 'offer' || m.kind === 'viewing' || m.kind === 'agreement';
+  return `<div class="m ${who}${card ? ' card-m' : ''}${m.kind === 'image' ? ' img-m' : ''}${m.kind === 'pin' ? ' pin-m' : ''}${m.kind === 'voice' ? ' voice-m' : ''}">${body}<div class="meta">${new Date(m.t).toLocaleTimeString(LANG === 'ar' ? 'ar-EG' : 'en-GB', { hour:'2-digit', minute:'2-digit' })}${m.masked ? ' • ' + T('تم إخفاء بيانات تواصل') : ''}${receiptHTML(t, m, u)}</div></div>${typeof scamBanner === 'function' ? scamBanner(t, m, u) : ''}`;
 }
 function dayLabel(t){ const a = new Date(t); a.setHours(0, 0, 0, 0); const b = new Date(); b.setHours(0, 0, 0, 0); const diff = (b - a) / DAY; return diff === 0 ? T('اليوم') : diff === 1 ? T('أمس') : fmtD(t); }
 function msgsHTML(t, u){
@@ -58,8 +60,9 @@ function composerHTML(t, u, pre){
   const side = threadSide(t, u); const p = db.products.find(x => x.id === t.productId) || {}; const st = getStore(t.storeId);
   const quick = side === 'seller' ? `<div class="qr-row">${QuickReplies.mine().map(q => T(q)).map((q, i) => `<button type="button" class="chip" data-act="qrUse" data-i="${i}" data-pre="${pre}" title="${esc(q)}">${esc(q.length > 34 ? q.slice(0, 32) + '…' : q)}</button>`).join('')}<button type="button" class="chip ghost" data-act="qrEdit">✎ ${T('تعديل الردود')}</button></div>` : '';
   const buyerTools = side === 'buyer' ? `<div class="qr-row">${db.settings.offersEnabled && p.saleType === 'fixed' && p.acceptOffers && p.stock > 0 && isPublic(p) ? `<button type="button" class="chip" data-act="chatOffer" data-tid="${t.id}">💰 ${T('قدّم عرض سعر')}</button>` : ''}${st && st.viewingEnabled && isPublic(p) ? `<button type="button" class="chip" data-act="chatViewing" data-tid="${t.id}">📅 ${T('احجز معاينة')}</button>` : ''}</div>` : '';
-  return `${quick}${buyerTools}<form data-form="chatSend" data-after="chatBind" class="composer"><input type="hidden" name="id" value="${t.id}">
+  return `${quick}${buyerTools}${typeof tfComposerExtras === 'function' ? tfComposerExtras(t, u, pre) : ''}<form data-form="chatSend" data-after="chatBind" class="composer"><input type="hidden" name="id" value="${t.id}">
     <label class="iconbtn attach" title="${T('أرسل صورة')}">${ic('camera', 20)}<input type="file" accept="image/*" hidden data-change="chatImg" data-id="${t.id}"></label>
+    <button type="button" class="iconbtn attach" data-act="voiceRec" data-id="${t.id}" title="${T('سجّل رسالة صوتية')}" aria-label="${T('سجّل رسالة صوتية')}">${ic('mic', 20)}</button>
     <input class="input" id="${pre}-in" name="text" maxlength="1000" autocomplete="off" placeholder="${T('اكتب رسالتك…')}" data-tid="${t.id}">
     <button class="btn primary send" aria-label="${T('إرسال')}">${ic('send', 18)}</button></form>`;
 }
@@ -78,7 +81,7 @@ function messagesPage(id){
 };
 
 /* ---------- actions ---------- */
-FORMS.chatSend = (d, form) => { const masked = Chat.send(d.id, d.text); Typing.stop(d.id); if (masked) toast(T('تم إخفاء بيانات التواصل من رسالتك. التواصل والدفع يتمان داخل المنصة لحماية حقك.'), 'bad');
+FORMS.chatSend = (d, form) => { const rt = typeof REPLY_TO !== 'undefined' ? REPLY_TO[d.id] : null; const masked = rt ? Chat.reply(d.id, d.text, rt) : Chat.send(d.id, d.text); if (rt){ delete REPLY_TO[d.id]; } Typing.stop(d.id); if (masked) toast(T('تم إخفاء بيانات التواصل من رسالتك. التواصل والدفع يتمان داخل المنصة لحماية حقك.'), 'bad');
   setTimeout(() => { document.querySelectorAll('.composer input[name=text]').forEach(i => { if (i.dataset.tid === d.id){ i.value = ''; } }); const f = document.querySelector(`.composer input[data-tid="${d.id}"]`); if (f) f.focus(); scrollChats(); }, 20); };
 ACT.chatImg = async el => { const f = el.files && el.files[0]; if (!f) return; try { const data = await compressImage(f, 720, 0.72); const cap = ''; if (data.length * 0.75 / 1024 > db.settings.chatImageMaxKB) throw new AppError('حجم الصورة كبير بعد الضغط. جرّب صورة أصغر.'); const ref = await IMG.put(data); let r; try { r = Chat.sendImage(el.dataset.id, ref, cap); } catch(e){ IMG.del(ref); throw e; } toast(T(r.pending ? 'أُرسلت الصورة للمراجعة، وستظهر للطرف الآخر بعد الموافقة' : 'أُرسلت الصورة'), r.pending ? '' : 'ok'); setTimeout(scrollChats, 30); } catch(e){ handleErr(e); } finally { el.value = ''; } };
 ACT.chatImgView = el => modal(`<div class="img-view">${imgHTML(el.dataset.src)}</div><div class="row end" style="margin-top:10px"><button class="btn" data-act="closeModal">${T('إغلاق')}</button></div>`);
@@ -138,7 +141,7 @@ function waitedLabel(ms){ const m = Math.floor(ms / 60000); return m < 60 ? fmtN
 route('/admin/chat-images', (_, q) => { adminGuard('disputes.manage'); const tab = q.tab || 'pending'; const list = ChatImages.queue(tab); const sla = db.settings.chatImageSlaMinutes * MIN;
   const cards = list.map(({ t, m }) => { const p = db.products.find(x => x.id === t.productId) || {}; const sender = getUser(m.by) || {}; const fromSeller = m.by !== t.buyerId; const waited = now() - m.sentAt;
     return `<div class="card ir-card ${m.priority === 'high' && tab === 'pending' ? 'hi' : ''}">
-      <button type="button" class="ir-img" data-act="chatImgView" data-src="${esc(m.img)}">${m.img ? imgHTML(m.img) : `<div class="muted small" style="padding:30px">${T('حُذفت الصورة بعد الرفض')}</div>`}</button>
+      ${m.kind === 'voice' ? `<div class="ir-img ir-voice">${m.img ? `🎤 <audio controls preload="none" data-idb="${esc(m.img)}"></audio><span class="small muted">${fmtNum(m.dur || 0)} ${T('ثانية')}</span>` : `<div class="muted small">${T('اتمسح التسجيل بعد الرفض')}</div>`}</div>` : `<button type="button" class="ir-img" data-act="chatImgView" data-src="${esc(m.img)}">${m.img ? imgHTML(m.img) : `<div class="muted small" style="padding:30px">${T('حُذفت الصورة بعد الرفض')}</div>`}</button>`}
       <div class="ir-body"><div class="row between"><b class="small">${esc(sender.name || '')}</b>${tab === 'pending' ? (m.priority === 'high' ? `<span class="pill bad">${T('أولوية')}</span>` : '') : pill(IMG_REVIEW_STATUS, m.review)}</div>
         <div class="small muted">${T(fromSeller ? 'من التاجر إلى المشتري' : 'من المشتري إلى التاجر')} • <a href="#/p/${p.id}">${esc(L(p, 'title') || '')}</a></div>
         ${m.text ? `<div class="small">«${esc(m.text)}»${m.masked ? ` <span class="pill bad">${T('أُخفي رقم من التعليق')}</span>` : ''}</div>` : ''}

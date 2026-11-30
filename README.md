@@ -16,6 +16,8 @@ Open `index.html` in any modern browser. No server or install needed.
 - عربي وإنجليزي من الزرار اللي في الهيدر. / Arabic and English via the header switch.
 - «جرّب الموقع في دقيقتين»: جولة تعريفية كمشتري وتاجر وإدارة. / "Try the site in two minutes": a guided tour as buyer, seller and admin.
 - يتثبّت كتطبيق على الموبايل ويفتح من غير نت بعد أول زيارة. / Installable as a phone app; opens offline after the first visit.
+- في المحادثة: سؤال على نقطة في صورة القطعة، واتفاق مكتوب يتسجل مع الطلب، ورسايل صوتية بتتراجع قبل ما توصل، والنطاق العادل للسعر وانت بتعرض، وتنبيه لو حد طلب دفع برّه المنصة. / In chat: questions pinned on a spot of the photo, a written agreement saved with the order, reviewed voice notes, a fair-price range while making offers, and a warning when someone asks for off-platform payment.
+- حكاية القطعة بصوت صاحب المحل، و«يوم معاينة» يرتب مواعيد كذا محل في يوم واحد، ولعبة «خمّن السعر» كل يوم. / The piece's story in the owner's voice, a "viewing day" that lines up several shops in one day, and a daily "guess the price" game.
 
 ## تنظيم الكود · Code layout
 
@@ -29,6 +31,7 @@ js/consignment-wanted-experts.js  الأمانة و«مطلوب» والخبرا
 js/discounts-shipping-banners.js  الخصومات والشحن والتأمين والبانرات والمجلة والتذاكر
 js/chat-photos.js                 صور الرسايل ومراجعتها
 js/installments-alerts-finance.js التقسيط وتنبيهات الأسعار والأدوار والتقارير المالية
+js/trust-features.js             الاتفاق المكتوب والصوت والنطاق العادل وتنبيه النصب ويوم المعاينة وخمّن السعر
 js/brand.js                الشعار / logo
 js/i18n-en.js              طبقة الترجمة / translation layer
 js/ui-*.js                 الشاشات: العامة، المشتري، التاجر، الإدارة، وبقية الأقسام / screens

@@ -1,14 +1,14 @@
 /* Service worker: the app opens offline after the first visit.
    Own files: network first (always the newest version online), cache as fallback.
    Google Fonts: served from cache, refreshed in the background. */
-const CACHE = 'antikat-v18';
+const CACHE = 'antikat-v19';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png', 'assets/apple-touch-icon.png',
   'js/i18n-en-dict.js', 'js/core.js', 'js/offers-chat-viewings.js', 'js/consignment-wanted-experts.js', 'js/discounts-shipping-banners.js',
   'js/chat-photos.js', 'js/installments-alerts-finance.js', 'js/brand.js', 'js/i18n-en.js', 'js/ui-shell.js', 'js/ui-buyer.js', 'js/ui-seller.js',
   'js/ui-admin.js', 'js/ui-offers-chat-viewings.js', 'js/ui-consignment-wanted-experts.js', 'js/ui-discounts-shipping-banners.js', 'js/ui-chat-dock.js',
-  'js/ui-installments-alerts-finance.js', 'js/ui-tour.js', 'js/pwa.js', 'js/boot.js'
+  'js/ui-installments-alerts-finance.js', 'js/trust-features.js', 'js/ui-trust-features.js', 'js/ui-tour.js', 'js/pwa.js', 'js/boot.js'
 ];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

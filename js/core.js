@@ -2,7 +2,7 @@
    ANTIKAT MARKET — Core layer (data store, business rules, services)
    ملاحظة: كل قواعد العمل هنا فقط. الواجهات لا تحتوي على أي منطق تجاري.
    ===================================================================== */
-const APP_VERSION = 'نسخة 18';
+const APP_VERSION = 'نسخة 19';
 const SCHEMA = 1;
 const DB_KEY = 'antika_market_db_v1';
 const SESSION_KEY = 'antika_market_session_v1';
@@ -161,9 +161,11 @@ const IMG = (() => {
   async function put(dataUrl){ if (!ok || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image')) return dataUrl; try { const blob = toBlob(dataUrl); const id = 'idb:' + uid('im'); await run('readwrite', st => st.put(blob, id)); cache.set(id, URL.createObjectURL(blob)); return id; } catch(e){ return dataUrl; } }
   function get(id){ if (cache.has(id)) return Promise.resolve(cache.get(id)); return run('readonly', st => st.get(id)).then(blob => { if (!blob) return ''; const u = URL.createObjectURL(blob); cache.set(id, u); return u; }); }
   function del(id){ if (!isRef(id)) return; const u = cache.get(id); if (u) URL.revokeObjectURL(u); cache.delete(id); run('readwrite', st => st.delete(id)).catch(() => {}); }
+  /** Store a recorded/uploaded Blob (voice notes, spoken stories). */
+  async function putBlob(blob){ if (!ok) throw new AppError('التسجيل محتاج مخزن المتصفح، وهو مش متاح هنا.'); const id = 'idb:' + uid('au'); await run('readwrite', st => st.put(blob, id)); cache.set(id, URL.createObjectURL(blob)); return id; }
   function fill(el){ get(el.dataset.idb).then(u => { if (u) el.src = u; }).catch(() => {}); }
   /** Give every <img data-idb> under root (or root itself) its object URL. */
-  function hydrate(root){ root = root || document; if (root.matches && root.matches('img[data-idb]:not([src])')) fill(root); if (root.querySelectorAll) root.querySelectorAll('img[data-idb]:not([src])').forEach(fill); }
+  function hydrate(root){ const Q = 'img[data-idb]:not([src]),audio[data-idb]:not([src])'; root = root || document; if (root.matches && root.matches(Q)) fill(root); if (root.querySelectorAll) root.querySelectorAll(Q).forEach(fill); }
   /** One-time move of inline data-URL photos already saved in the database into the vault. */
   async function migrateDb(){
     if (!ok || !db) return; const found = new Set(); const add = v => { if (typeof v === 'string' && v.startsWith('data:image')) found.add(v); };
@@ -174,7 +176,7 @@ const IMG = (() => {
   }
   /** Remove every stored photo (used by the demo reset). */
   function clear(){ cache.forEach(u => URL.revokeObjectURL(u)); cache.clear(); return run('readwrite', st => st.clear()).catch(() => {}); }
-  return { put, get, del, clear, isRef, hydrate, migrateDb, url: id => cache.get(id) || '', available: () => ok };
+  return { put, putBlob, get, del, clear, isRef, hydrate, migrateDb, url: id => cache.get(id) || '', available: () => ok };
 })();
 function imgHTML(src, alt = ''){
   if (!src) return artSVG('vase', 0);
@@ -692,7 +694,7 @@ function balances(storeId, d = db){
 
 /* ---------- cart / checkout / payments ---------- */
 const Cart = {
-  items(){ const u = me(); if (!u) return []; return (db.carts[u.id] || []).map(i => ({ ...i, p:getProduct(i.productId) })).filter(i => i.p).map(i => ({ ...i, price: i.offerId && i.offerPrice ? i.offerPrice : (typeof salePrice === 'function' ? salePrice(i.p) : i.p.price) })); },
+  items(){ const u = me(); if (!u) return []; return (db.carts[u.id] || []).map(i => ({ ...i, p:getProduct(i.productId) })).filter(i => i.p).map(i => ({ ...i, price: (i.offerId || i.agreementId) && i.offerPrice ? i.offerPrice : (typeof salePrice === 'function' ? salePrice(i.p) : i.p.price) })); },
   count(){ return sum(this.items(), i => i.qty); },
   add(pid){
     const u = requireLogin(); if (!can('buy')) fail('هذا الحساب لا يملك صلاحية الشراء.');
@@ -708,8 +710,11 @@ const Cart = {
     const items = this.items(); const groups = {};
     items.forEach(i => { (groups[i.p.storeId] = groups[i.p.storeId] || []).push(i); });
     const out = Object.entries(groups).map(([sid, its]) => { const s = getStore(sid); const subtotal = sum(its, i => i.price * i.qty);
-      const shipping = db.settings.freeShippingOver && subtotal >= db.settings.freeShippingOver ? 0 : (gov && gov === s.gov ? db.settings.shippingSameGov : db.settings.shippingOtherGov);
-      const fragile = its.some(i => i.p.fragile); const packaging = fragile ? (+db.settings.fragilePackFee || 0) : 0;
+      let shipping = db.settings.freeShippingOver && subtotal >= db.settings.freeShippingOver ? 0 : (gov && gov === s.gov ? db.settings.shippingSameGov : db.settings.shippingOtherGov);
+      const fragile = its.some(i => i.p.fragile); let packaging = fragile ? (+db.settings.fragilePackFee || 0) : 0;
+      /* written agreement from the chat: in-store pickup (no shipping or packaging) or the seller pays shipping */
+      const agShip = typeof agreementShipping === 'function' ? its.map(i => agreementShipping(i.agreementId)).filter(Boolean) : [];
+      if (agShip.includes('pickup')){ shipping = 0; packaging = 0; } else if (agShip.includes('seller')) shipping = 0;
       const insure = opts.insure === undefined ? subtotal >= db.settings.insuranceDefaultOver : !!opts.insure;
       const insurance = insure ? Math.ceil(subtotal * db.settings.insuranceRate / 100) : 0;
       const cp = opts.coupon && typeof couponFor === 'function' ? couponFor(s, opts.coupon, subtotal, its) : null; const discount = cp && cp.ok ? cp.amount : 0;
@@ -727,15 +732,17 @@ const Cart = {
       const ids = [];
       q.groups.forEach(g => {
         g.items.forEach(i => { const p = d.products.find(x => x.id === i.productId); if (!p || !isPublicIn(d, p) || p.stock < i.qty) fail('القطعة «' + i.p.title_ar + '» لم تعد متاحة بالكمية المطلوبة.');
-          if (i.offerId){ const of = (d.offers || []).find(x => x.id === i.offerId); if (!of || of.buyerId !== u.id || of.status !== 'accepted' || now() > of.payBy) fail('عرض السعر على «' + i.p.title_ar + '» انتهت صلاحيته. احذفها من السلة وأضفها مجددًا.'); of.status = 'used'; of.usedAt = now(); } });
+          if (i.offerId){ const of = (d.offers || []).find(x => x.id === i.offerId); if (!of || of.buyerId !== u.id || of.status !== 'accepted' || now() > of.payBy) fail('عرض السعر على «' + i.p.title_ar + '» انتهت صلاحيته. احذفها من السلة وأضفها مجددًا.'); of.status = 'used'; of.usedAt = now(); }
+          if (i.agreementId){ const ag = (d.agreements || []).find(x => x.id === i.agreementId); if (!ag || ag.buyerId !== u.id || ag.status !== 'agreed' || now() > ag.payBy) fail('الاتفاق المكتوب على «' + i.p.title_ar + '» انتهت صلاحيته. احذفها من السلة واتفق من جديد.'); } });
         const st = d.stores.find(s => s.id === g.store.id); const rate = effectiveCommission(st, 'cart');
         const id = 'AM-' + (++d.seq.order); const net = g.subtotal - (g.discount || 0); const commission = round2(net * rate / 100);
         if (g.coupon){ const dc = (d.discounts || []).find(x => x.kind === 'coupon' && x.storeId === st.id && x.code.toUpperCase() === g.coupon.toUpperCase()); if (!dc || !dc.active || (dc.maxUses && dc.uses >= dc.maxUses)) fail('الكوبون لم يعد صالحًا.'); dc.uses++; }
         g.items.forEach(i => { const p = d.products.find(x => x.id === i.productId); p.stock -= i.qty; if (p.stock <= 0) p.status = 'sold'; });
-        const o = { id, buyerId:u.id, storeId:st.id, items:g.items.map(i => ({ productId:i.p.id, title:i.p.title_ar, catId:i.p.catId, art:i.p.images[0], price:i.price, qty:i.qty, offerId:i.offerId || null })), subtotal:g.subtotal, discount:g.discount || 0, coupon:g.coupon || '', shipping:g.shipping, packaging:g.packaging, insurance:g.insurance, total:g.total,
+        const o = { id, buyerId:u.id, storeId:st.id, items:g.items.map(i => ({ productId:i.p.id, title:i.p.title_ar, catId:i.p.catId, art:i.p.images[0], price:i.price, qty:i.qty, offerId:i.offerId || null, agreementId:i.agreementId || null })), subtotal:g.subtotal, discount:g.discount || 0, coupon:g.coupon || '', shipping:g.shipping, packaging:g.packaging, insurance:g.insurance, total:g.total,
           commissionRate:rate, commission, sellerNet:round2(net - commission + g.shipping + (g.packaging || 0)), shipToSeller:true, source:'cart', auctionId:null, payment:{ method, status: method === 'cod' ? 'cod_pending' : 'pending', ref:'' },
           status: method === 'cod' ? 'processing' : 'pending_payment', address:{ name, phone, gov, line }, tracking:'', timeline:[{ t:now(), s: method === 'cod' ? 'processing' : 'pending_payment', by:u.id }], createdAt:now(), paidAt:null, deliveredAt:null, dueAt: method === 'cod' ? null : now() + 2 * HOUR };
         d.orders.push(o); ids.push(id);
+        if (typeof attachAgreement === 'function') attachAgreement(d, o);
         if (method === 'cod') notifyStore(d, st.id, 'طلب جديد (دفع عند الاستلام) ' + id, '#/seller/orders');
         audit(d, 'order_create', 'order', id, o.total + ' ج.م — ' + PAY_METHODS[method][0]);
       });
