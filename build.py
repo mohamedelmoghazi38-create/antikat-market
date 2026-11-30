@@ -3,6 +3,9 @@
     python build.py            -> dist/antikat-market.html
 
 The single file opens by double-click and can be sent as one attachment.
+
+When releasing, bump the ?v= stamp on every link in index.html (and CACHE in sw.js)
+so browsers and the GitHub Pages cache never mix old and new files.
 """
 import os, re
 
@@ -10,6 +13,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 
 
 def read(rel):
+    rel = rel.split('?')[0]  # links carry a ?v= release stamp
     with open(os.path.join(ROOT, rel), encoding='utf-8') as f:
         return f.read()
 
