@@ -1,7 +1,7 @@
 /* Service worker: the app opens offline after the first visit.
    Own files: network first (always the newest version online), cache as fallback.
    Google Fonts: served from cache, refreshed in the background. */
-const CACHE = 'antikat-v19';
+const CACHE = 'antikat-v20';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png', 'assets/apple-touch-icon.png',
